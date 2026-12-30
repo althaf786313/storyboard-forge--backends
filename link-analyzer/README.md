@@ -50,6 +50,9 @@ curl -X POST http://localhost:8080/analyze \
 ### `GET /` (health)
 Returns service status, whether the API key is configured, and the model in use (`model`, default `arena-auto`).
 
+### `GET /models`
+Returns `{ configuredModel, count, models: [{ id, ... }] }` — the exact list of models this API key is allowed to call (proxies Arena's `GET /v1/models`). If `/analyze` fails with `organization_model_restricted`, pick an `id` from this list and set it as the `ARENA_MODEL` env var. Only model ids are returned; the key never leaves the server.
+
 ### `POST /analyze`
 **Request:**
 ```json
@@ -81,7 +84,7 @@ Returns service status, whether the API key is configured, and the model in use 
 **Error responses:**
 - `400 invalid_url` — could not extract a YouTube video ID
 - `500 no_api_key` — `ARENA_API_KEY` not set
-- `502 arena_error` / `arena_bad_json` — Arena API call failed
+- `502 arena_error` / `arena_bad_json` — Arena API call failed (if the message says `organization_model_restricted`, the configured model isn't allowed for your workspace — check `GET /models` and set `ARENA_MODEL` to an allowed id)
 
 ## Security notes
 

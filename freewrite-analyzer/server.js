@@ -139,6 +139,35 @@ async function analyzeWithArena(idea, parts, toneOverride) {
   }
 }
 
+/* --------------------- list allowed models (diagnostic) --------------------- */
+
+// GET /models proxies Arena's GET /v1/models, which returns the exact list of
+// models this API key is allowed to call. Use it to diagnose
+// "organization_model_restricted" errors: pick an id from this list and set
+// it as the ARENA_MODEL env var. Only model ids are returned — the API key
+// itself never leaves the server.
+async function listArenaModels() {
+  if (!ARENA_API_KEY) {
+    throw { code: 'no_api_key', message: 'ARENA_API_KEY environment variable is not set on the server.' };
+  }
+  const resp = await fetch(ARENA_BASE + '/models', {
+    headers: { 'Authorization': 'Bearer ' + ARENA_API_KEY }
+  });
+  const text = await resp.text();
+  if (!resp.ok) {
+    throw { code: 'arena_error', status: resp.status, message: text.substring(0, 300) };
+  }
+  let data;
+  try { data = JSON.parse(text); } catch (e) {
+    throw { code: 'arena_bad_json', message: text.substring(0, 300) };
+  }
+  const raw = Array.isArray(data.data) ? data.data : (Array.isArray(data.models) ? data.models : []);
+  const models = raw
+    .map((m) => (typeof m === 'string' ? { id: m } : { id: m.id || '', ...(m.object ? { object: m.object } : {}), ...(m.owned_by ? { owned_by: m.owned_by } : {}) }))
+    .filter((m) => m.id);
+  return models;
+}
+
 /* ------------------------------ server ------------------------------ */
 
 const server = http.createServer(async (req, res) => {
@@ -150,8 +179,20 @@ const server = http.createServer(async (req, res) => {
       service: 'storyboard-forge freewrite-analyzer',
       apiKey: ARENA_API_KEY ? 'configured' : 'NOT SET',
       model: ARENA_MODEL,
-      endpoints: { analyze: 'POST /analyze  { "idea": "...", "parts": 6, "tone": "optional" }' }
+      endpoints: { analyze: 'POST /analyze  { "idea": "...", "parts": 6, "tone": "optional" }', models: 'GET /models' }
     });
+    return;
+  }
+
+  if (req.method === 'GET' && req.url === '/models') {
+    try {
+      const models = await listArenaModels();
+      sendJson(res, 200, { configuredModel: ARENA_MODEL, count: models.length, models });
+    } catch (err) {
+      if (err && err.code === 'no_api_key') { sendJson(res, 500, { error: err.code, message: err.message }); return; }
+      console.error('Arena models error:', err);
+      sendJson(res, 502, { error: (err && err.code) || 'upstream_error', message: (err && err.message) || 'Arena API call failed' });
+    }
     return;
   }
 
@@ -207,7 +248,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  sendJson(res, 404, { error: 'not_found', message: 'Use GET / for health or POST /analyze' });
+  sendJson(res, 404, { error: 'not_found', message: 'Use GET / for health, GET /models for allowed models, or POST /analyze' });
 });
 
 server.listen(PORT, '0.0.0.0', () => {

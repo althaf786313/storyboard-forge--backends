@@ -61,6 +61,13 @@ curl http://localhost:8090/
 
 Returns `{ status: "ok", apiKey: "configured" | "NOT SET", model: "arena-auto", ... }`.
 
+## Which models can my key call?
+
+Open `GET /models` on the deployed service. It proxies Arena's
+`GET /v1/models` and returns `{ configuredModel, count, models: [{ id, ... }] }` —
+the exact list your key is allowed to use. If `/analyze` fails with
+`organization_model_restricted`, set `ARENA_MODEL` to one of those ids.
+
 ## Deploy
 
 Same pattern as `link-analyzer`: deploy this folder on any Node host (Render,

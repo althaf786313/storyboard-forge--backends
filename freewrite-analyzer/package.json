@@ -1,0 +1,13 @@
+{
+  "name": "storyboard-forge-freewrite-analyzer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Storyboard Forge Free Write — LLM-backed story idea analyzer backend (zero dependencies)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

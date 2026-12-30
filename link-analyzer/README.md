@@ -39,10 +39,14 @@ curl -X POST http://localhost:8080/analyze \
 
 ## Deploy (Render / Railway / Fly.io / any VPS)
 
-1. Upload/connect the `link-analyzer` folder.
-2. Set the **`ARENA_API_KEY`** environment variable to your Arena key.
-3. Set **`PORT`** to `8080` (most platforms auto-detect this). The model defaults to `arena-auto` (Arena's router); only set **`ARENA_MODEL`** if your workspace allows a specific direct model — direct models like `openai/gpt-4o-mini` can fail with `organization_model_restricted` on restricted workspaces.
-4. Deploy. You get a public URL like `https://your-link-analyzer.onrender.com`.
+1. Create a Node Web Service from this repo with these settings:
+   - **Branch:** `main` (⚠️ not an `arena/…` branch — deploy logs show the branch/commit checked out; a wrong branch silently deploys old code)
+   - **Root Directory:** `link-analyzer`
+   - **Build Command:** `npm install` (zero dependencies — this is effectively a no-op)
+   - **Start Command:** `npm start` (or equivalently `node server.js`; both work via the included `package.json`)
+2. Set the **`ARENA_API_KEY`** environment variable to your Arena key. Do **not** set `PORT` on Render — Render injects it automatically (e.g. `10000`); `8080` is only the local default. The model defaults to `arena-auto` (Arena's router); only set **`ARENA_MODEL`** if `GET /models` shows `arena-auto` is restricted for your workspace — direct models like `openai/gpt-4o-mini` can fail with `organization_model_restricted` on restricted workspaces.
+3. Deploy. You get a public URL like `https://your-link-analyzer.onrender.com`.
+4. Verify: `GET /` must return `"model":"arena-auto"` and a `models` endpoint. If the `model` field is missing, you're running old code → set Branch to `main`, then **Manual Deploy → Deploy latest commit**.
 5. Paste that URL into the **Link Analyzer URL** field in the website's Story Studio tab.
 
 ## API

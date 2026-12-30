@@ -48,6 +48,10 @@ ARENA_API_KEY="sk-..." PORT=8090 node server.js
 - No dependencies — zero-dep, single file.
 - The Arena API key stays **server-side** in `ARENA_API_KEY`; the browser never
   sees it.
+- The model defaults to `arena-auto` (Arena's router model). Only set
+  `ARENA_MODEL` if your workspace allows a specific direct model — direct
+  models like `openai/gpt-4o-mini` can fail with
+  `organization_model_restricted` ("model not allowed for this workspace").
 
 ## Health check
 
@@ -55,7 +59,7 @@ ARENA_API_KEY="sk-..." PORT=8090 node server.js
 curl http://localhost:8090/
 ```
 
-Returns `{ status: "ok", apiKey: "configured" | "NOT SET", ... }`.
+Returns `{ status: "ok", apiKey: "configured" | "NOT SET", model: "arena-auto", ... }`.
 
 ## Deploy
 

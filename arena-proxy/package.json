@@ -1,0 +1,13 @@
+{
+  "name": "storyboard-forge-arena-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Storyboard Forge — Arena image generation CORS proxy (zero dependencies)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

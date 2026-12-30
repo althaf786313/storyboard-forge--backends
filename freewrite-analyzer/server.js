@@ -28,6 +28,11 @@ const http = require('http');
 
 const ARENA_API_KEY = process.env.ARENA_API_KEY || '';
 const ARENA_BASE = 'https://api.arena.ai/v1';
+// 'arena-auto' is Arena's router model: it picks a model your workspace is
+// allowed to use. Direct models (e.g. openai/gpt-4o-mini) can fail with
+// "organization_model_restricted" on restricted workspaces. Override with
+// the ARENA_MODEL env var if your workspace allows a specific direct model.
+const ARENA_MODEL = process.env.ARENA_MODEL || 'arena-auto';
 const PORT = parseInt(process.env.PORT || '8090', 10);
 
 /* ------------------------------ helpers ------------------------------ */
@@ -107,7 +112,7 @@ async function analyzeWithArena(idea, parts, toneOverride) {
       'Authorization': 'Bearer ' + ARENA_API_KEY
     },
     body: JSON.stringify({
-      model: 'openai/gpt-4o-mini',
+      model: ARENA_MODEL,
       messages: [
         { role: 'system', content: 'You return only valid JSON. No markdown fences, no extra text.' },
         { role: 'user', content: userMsg }
@@ -144,6 +149,7 @@ const server = http.createServer(async (req, res) => {
       status: 'ok',
       service: 'storyboard-forge freewrite-analyzer',
       apiKey: ARENA_API_KEY ? 'configured' : 'NOT SET',
+      model: ARENA_MODEL,
       endpoints: { analyze: 'POST /analyze  { "idea": "...", "parts": 6, "tone": "optional" }' }
     });
     return;
@@ -207,4 +213,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, '0.0.0.0', () => {
   console.log('Free Write Analyzer running on http://0.0.0.0:' + PORT);
   console.log('ARENA_API_KEY: ' + (ARENA_API_KEY ? 'configured' : 'NOT SET (set it before deploying)'));
+  console.log('ARENA_MODEL: ' + ARENA_MODEL);
 });

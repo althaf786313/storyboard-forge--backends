@@ -41,14 +41,14 @@ curl -X POST http://localhost:8080/analyze \
 
 1. Upload/connect the `link-analyzer` folder.
 2. Set the **`ARENA_API_KEY`** environment variable to your Arena key.
-3. Set **`PORT`** to `8080` (most platforms auto-detect this).
+3. Set **`PORT`** to `8080` (most platforms auto-detect this). The model defaults to `arena-auto` (Arena's router); only set **`ARENA_MODEL`** if your workspace allows a specific direct model — direct models like `openai/gpt-4o-mini` can fail with `organization_model_restricted` on restricted workspaces.
 4. Deploy. You get a public URL like `https://your-link-analyzer.onrender.com`.
 5. Paste that URL into the **Link Analyzer URL** field in the website's Story Studio tab.
 
 ## API
 
 ### `GET /` (health)
-Returns service status and whether the API key is configured.
+Returns service status, whether the API key is configured, and the model in use (`model`, default `arena-auto`).
 
 ### `POST /analyze`
 **Request:**

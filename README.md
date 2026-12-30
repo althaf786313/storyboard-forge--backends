@@ -27,7 +27,16 @@ no `npm install` needed.
    ```
    ARENA_API_KEY = your-key-from-step-1
    PORT = 8080  (link-analyzer)  OR  8090 (freewrite-analyzer)
+   ARENA_MODEL = arena-auto   (optional — this is the default)
    ```
+
+   > **Model note:** both backends default to `arena-auto` (Arena's router
+   > model, which picks a model your workspace is allowed to use). Direct
+   > models such as `openai/gpt-4o-mini` can fail with
+   > `organization_model_restricted` ("model not allowed for this workspace").
+   > Only set `ARENA_MODEL` if your workspace allows a specific direct model
+   > (check with `GET /v1/models` using your key). The health check (`GET /`)
+   > shows the model currently in use.
 4. **Paste both URLs** into the 🔌 API Setup tab in Storyboard Forge.
 
 See each folder's own `README.md` for full details.

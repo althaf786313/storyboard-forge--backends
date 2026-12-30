@@ -74,6 +74,14 @@ Same pattern as `link-analyzer`: deploy this folder on any Node host (Render,
 Heroku, Fly.io, a VPS, etc.), set `ARENA_API_KEY`, then paste the deployed URL
 into the website's **✍️ Free Write** → **Free Write Analyzer URL** field.
 
+Exact Render settings: **Branch** `main` (not an `arena/…` branch),
+**Root Directory** `freewrite-analyzer`, **Build Command** `npm install`,
+**Start Command** `npm start` (or `node server.js`). Do not set `PORT` on
+Render (it is injected automatically; 8090 is the local default). After
+deploying, `GET /` must show `"model":"arena-auto"` — if it doesn't, the
+service is on old code: set Branch to `main` and Manual Deploy → Deploy
+latest commit.
+
 ## If no key / no URL is set
 
 The website automatically falls back to its **local heuristic parser** (improved

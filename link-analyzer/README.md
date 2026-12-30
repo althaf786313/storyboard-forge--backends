@@ -1,0 +1,99 @@
+# Story Studio — Link Analyzer Backend
+
+A single-file, **zero-dependency** Node service that powers the **🎬 Story Studio** tab of Storyboard Forge. It analyses a YouTube link and returns a structured story analysis the website uses to generate storyboard prompts.
+
+## What it does
+
+1. **Receives** a YouTube URL from the website (`POST /analyze`).
+2. **Fetches the video metadata** (title, author, thumbnail) via YouTube's oEmbed endpoint.
+3. **Fetches the transcript** by scraping the watch page's caption tracks (English track preferred, falls back to the first available).
+4. **Calls the Arena chat API** (OpenAI-compatible) and asks the model to return a structured JSON analysis:
+   - `storySummary` — the video's story concept
+   - `artStyle` — the visual art style, extracted **verbatim** from the source
+   - `videoStyle` — the video/cinematic style descriptor
+   - `genre`, `characters`, `themes`, `tone`
+   - `concepts` — **3 original story concepts** in the same genre & style
+5. **Returns** the analysis to the website with CORS headers.
+
+The Arena API key stays server-side in the `ARENA_API_KEY` environment variable — **never sent to the browser**.
+
+## Requirements
+
+- **Node.js 18+** (uses the global `fetch`)
+- An **Arena API key** (get one at [platform.arena.ai → Keys](https://platform.arena.ai/dashboard/keys))
+
+## Run locally
+
+```bash
+ARENA_API_KEY="sk-your-key" PORT=8080 node server.js
+```
+
+Then test:
+
+```bash
+curl http://localhost:8080/                              # health check
+curl -X POST http://localhost:8080/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://youtu.be/9AME0-JP47U"}'
+```
+
+## Deploy (Render / Railway / Fly.io / any VPS)
+
+1. Upload/connect the `link-analyzer` folder.
+2. Set the **`ARENA_API_KEY`** environment variable to your Arena key.
+3. Set **`PORT`** to `8080` (most platforms auto-detect this).
+4. Deploy. You get a public URL like `https://your-link-analyzer.onrender.com`.
+5. Paste that URL into the **Link Analyzer URL** field in the website's Story Studio tab.
+
+## API
+
+### `GET /` (health)
+Returns service status and whether the API key is configured.
+
+### `POST /analyze`
+**Request:**
+```json
+{ "url": "https://youtu.be/VIDEO_ID" }
+```
+**Response (200):**
+```json
+{
+  "videoId": "VIDEO_ID",
+  "title": "Video title",
+  "author": "Channel name",
+  "thumbnail": "https://...",
+  "transcriptAvailable": true,
+  "analysis": {
+    "storySummary": "...",
+    "artStyle": "...",
+    "videoStyle": "...",
+    "genre": "...",
+    "characters": ["..."],
+    "themes": ["..."],
+    "tone": "...",
+    "concepts": [
+      { "title": "...", "summary": "...", "tone": "...", "scene": "..." }
+    ]
+  }
+}
+```
+
+**Error responses:**
+- `400 invalid_url` — could not extract a YouTube video ID
+- `500 no_api_key` — `ARENA_API_KEY` not set
+- `502 arena_error` / `arena_bad_json` — Arena API call failed
+
+## Security notes
+
+- The key is read from the environment only and attached to the upstream Arena request. It is **not** stored, logged, or forwarded to the browser.
+- Transcripts are fetched server-side and sent to Arena for analysis — this is the intended pipeline.
+- The service binds to `0.0.0.0` so it can be reached through the platform's proxy.
+
+## How it fits with the website
+
+The website's **🎬 Story Studio** tab:
+1. Takes the analyzer URL + a YouTube link → calls `POST /analyze`
+2. Shows the analysis (title, genre, art/video style, tone, story summary)
+3. Renders the 3 concept cards → user picks one
+4. User picks a duration (10 / 15 / 20 min) + optional tone override
+5. Website generates **unlimited locked-continuity storyboard prompts** (10-sec clips × duration), each in the **exact art & video style** extracted from the source, with Panel 9 of each clip chaining to Panel 1 of the next (no visual break).
